@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"uuid"
 
 	eventcontracts "github.com/terabiome/core/pkg/contracts/events"
 	"github.com/terabiome/core/pkg/messaging"
@@ -58,6 +59,7 @@ func (h *EventHandler) Handle(ctx context.Context, event workflow.Event) error {
 	}
 
 	payload, err := json.Marshal(eventcontracts.DispatchEvent{
+		EventID:      uuid.NewV7(),
 		DispatchUUID: dispatch.UUID,
 		UOWUUID:      dispatch.UOWUUID,
 		Type:         eventType,

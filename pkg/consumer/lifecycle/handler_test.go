@@ -150,6 +150,12 @@ func TestHandlerEmitsLifecycleEvents(t *testing.T) {
 			}
 
 			event := decodeEvent(t, publisher)
+			if event.EventID == uuid.Nil() {
+				t.Fatal("event_id is nil")
+			}
+			if err := event.Validate(); err != nil {
+				t.Fatalf("Validate() = %v", err)
+			}
 			if event.DispatchUUID != testDispatch.UUID || event.UOWUUID != testDispatch.UOWUUID {
 				t.Fatalf("identity = %s/%s", event.DispatchUUID, event.UOWUUID)
 			}
@@ -166,6 +172,40 @@ func TestHandlerEmitsLifecycleEvents(t *testing.T) {
 				t.Fatalf("data = %+v, want %+v", got, test.wantData)
 			}
 		})
+	}
+}
+
+func TestHandlerGeneratesDistinctEventIDs(t *testing.T) {
+	t.Parallel()
+
+	publisher := &recordingPublisher{}
+	handler := newTestHandler(t, publisher)
+	ctx := workflow.WithDispatch(context.Background(), testDispatch)
+
+	seen := make(map[uuid.UUID]struct{}, 100)
+	for i := 0; i < 100; i++ {
+		event := workflow.Event{
+			Scope:    workflow.ScopeStep,
+			Sequence: "smoke",
+			Step:     "shell.cmd",
+			Index:    i,
+			Stage:    workflow.StageStart,
+		}
+		if err := handler.Handle(ctx, event); err != nil {
+			t.Fatalf("Handle() = %v", err)
+		}
+
+		published := decodeEvent(t, publisher)
+		if published.EventID == uuid.Nil() {
+			t.Fatal("event_id is nil")
+		}
+		if version := published.EventID[6] >> 4; version != 7 {
+			t.Fatalf("event_id version = %d, want 7", version)
+		}
+		if _, ok := seen[published.EventID]; ok {
+			t.Fatalf("duplicate event_id %s", published.EventID)
+		}
+		seen[published.EventID] = struct{}{}
 	}
 }
 
