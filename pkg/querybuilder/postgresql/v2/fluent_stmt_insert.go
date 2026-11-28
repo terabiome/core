@@ -15,6 +15,21 @@ func (s *insertStatementWrapper) Columns(cols ...string) *insertStatementWrapper
 	return s
 }
 
+func (s *insertStatementWrapper) Casts(casts ...string) *insertStatementWrapper {
+	s.stmt.Casts = casts
+	return s
+}
+
+func (s *insertStatementWrapper) FromSelect(n Node) *insertStatementWrapper {
+	s.stmt.Source = n
+	return s
+}
+
+func (s *insertStatementWrapper) OnConflict(n Node) *insertStatementWrapper {
+	s.stmt.OnConflict = n
+	return s
+}
+
 func (s *insertStatementWrapper) Build() (string, []any, error) {
 	if err := s.validate(); err != nil {
 		return "", nil, err
@@ -30,6 +45,12 @@ func (s *insertStatementWrapper) validate() error {
 	}
 	if len(s.stmt.Cols) == 0 {
 		return fmt.Errorf("Insert: no columns")
+	}
+	if len(s.stmt.Casts) > 0 && len(s.stmt.Casts) != len(s.stmt.Cols) {
+		return fmt.Errorf("Insert: casts must match columns")
+	}
+	if s.stmt.Source != nil && len(s.stmt.Casts) > 0 {
+		return fmt.Errorf("Insert: casts are only valid for values")
 	}
 	seen := make(map[string]bool, len(s.stmt.Cols))
 	for _, c := range s.stmt.Cols {

@@ -26,8 +26,10 @@ func (s *selectStatement) WriteTo(b *Builder) {
 		}
 	}
 
-	b.sql.WriteString(" FROM ")
-	s.From.WriteTo(b)
+	if s.From != nil {
+		b.sql.WriteString(" FROM ")
+		s.From.WriteTo(b)
+	}
 
 	if s.Where != nil {
 		b.sql.WriteString(" WHERE ")

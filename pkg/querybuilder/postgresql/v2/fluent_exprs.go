@@ -21,6 +21,31 @@ func StringExpr(s string) Raw {
 	return Raw(s)
 }
 
+func CastExpr(e Node, typ string) Cast {
+	return Cast{Expr: e, Type: typ}
+}
+func UUIDValueExpr(v any) Cast {
+	return Val{V: v}.Cast("uuid")
+}
+func UUIDArrayValueExpr(v any) Cast {
+	return Val{V: v}.Cast("uuid[]")
+}
+func TimestampTZValueExpr(v any) Cast {
+	return Val{V: v}.Cast("timestamptz")
+}
+func JSONBValueExpr(v any) Cast {
+	return Val{V: v}.Cast("jsonb")
+}
+func TextValueExpr(v any) Cast {
+	return Val{V: v}.Cast("text")
+}
+func AnyExpr(e Node) Any {
+	return Any{Expr: e}
+}
+func ExistsExpr(e Node) Exists {
+	return Exists{Expr: e}
+}
+
 func EqualCheckExpr(l, r Node) Cmp {
 	return Cmp{L: l, Op: "=", R: r}
 }

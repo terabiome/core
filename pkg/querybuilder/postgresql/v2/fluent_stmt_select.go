@@ -58,3 +58,7 @@ func (s *selectStatementWrapper) Build() (string, []any) {
 	s.stmt.WriteTo(b)
 	return b.sql.String(), b.args
 }
+
+func (s *selectStatementWrapper) WriteTo(b *Builder) {
+	s.stmt.WriteTo(b)
+}

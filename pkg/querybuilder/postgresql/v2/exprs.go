@@ -74,6 +74,47 @@ func (v Val) WriteTo(b *Builder) {
 	b.sql.WriteString(b.Arg(v.V))
 }
 
+// Cast: expression cast to a PostgreSQL type. The type is trusted SQL, never user input.
+type Cast struct {
+	Expr Node
+	Type string
+}
+
+func (c Cast) WriteTo(b *Builder) {
+	c.Expr.WriteTo(b)
+	if c.Type == "" {
+		return
+	}
+	b.sql.WriteString("::")
+	b.sql.WriteString(c.Type)
+}
+
+func (v Val) Cast(typ string) Cast {
+	return Cast{Expr: v, Type: typ}
+}
+
+// Any: array containment operand, e.g. `col = ANY($1::uuid[])`.
+type Any struct {
+	Expr Node
+}
+
+func (a Any) WriteTo(b *Builder) {
+	b.sql.WriteString("ANY(")
+	a.Expr.WriteTo(b)
+	b.sql.WriteString(")")
+}
+
+// Exists: subquery existence predicate.
+type Exists struct {
+	Expr Node
+}
+
+func (e Exists) WriteTo(b *Builder) {
+	b.sql.WriteString("EXISTS (")
+	e.Expr.WriteTo(b)
+	b.sql.WriteString(")")
+}
+
 // Cmp: comparison. R may be nil for IS NULL.
 type Cmp struct {
 	L  Node
