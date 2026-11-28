@@ -36,6 +36,10 @@ func processAPISubcommand(ctx context.Context, apiInput apiCLIInput) error {
 		}
 	}()
 
+	if err := singletons.InitEventIngest(ctx); err != nil {
+		return fmt.Errorf("failed to initialize event ingest: %w", err)
+	}
+
 	dispatchCfg := config.Get().Dispatch
 	sweepCtx, stopSweep := context.WithCancel(ctx)
 	defer stopSweep()
@@ -48,6 +52,19 @@ func processAPISubcommand(ctx context.Context, apiInput apiCLIInput) error {
 			dispatchCfg.SweepInterval,
 			dispatchCfg.SweepPassTimeout,
 		)
+	}()
+
+	ingestCfg := config.Get().EventIngest
+	ingestCtx, stopIngest := context.WithCancel(ctx)
+	defer stopIngest()
+	ingestDone := make(chan struct{})
+	go func() {
+		defer close(ingestDone)
+		service := singletons.Get().EventIngestService
+		if service == nil {
+			return
+		}
+		service.RunIngest(ingestCtx, ingestCfg.BatchSize, ingestCfg.FetchWait)
 	}()
 
 	server := &http.Server{
@@ -74,10 +91,16 @@ func processAPISubcommand(ctx context.Context, apiInput apiCLIInput) error {
 
 	// Stop after the current pass. Do not drain HTTP first, and do not block ListenAndServe on this loop.
 	stopSweep()
+	stopIngest()
 	select {
 	case <-sweepDone:
 	case <-time.After(30 * time.Second):
 		logging.GetGlobalSlogger().Error("dispatch sweep did not stop before timeout")
+	}
+	select {
+	case <-ingestDone:
+	case <-time.After(30 * time.Second):
+		logging.GetGlobalSlogger().Error("event ingest did not stop before timeout")
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

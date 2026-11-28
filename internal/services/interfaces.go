@@ -2,9 +2,12 @@ package services
 
 import (
 	"context"
+	"time"
+	"uuid"
 
 	"github.com/terabiome/core/internal/models"
 	"github.com/terabiome/core/internal/repositories"
+	"github.com/terabiome/core/pkg/messaging"
 )
 
 // Not wrapper around units_of_works table, but for all around "Unit of Works"
@@ -19,6 +22,14 @@ type DispatchRepository interface {
 	FilterByStatus(ctx context.Context, status models.DispatchStatus, limit int) (*repositories.DispatchFilterOutput, error)
 	Update(ctx context.Context, input repositories.DispatchUpdateInput) error
 	BulkUpdate(ctx context.Context, input []repositories.DispatchUpdateInput) error
+}
+
+type DispatchEventLogRepository interface {
+	BulkInsert(ctx context.Context, logs []models.DispatchEventLog) (int, []uuid.UUID, error)
+}
+
+type EventBatchFetcher interface {
+	Fetch(ctx context.Context, batch int, wait time.Duration) ([]messaging.Message, error)
 }
 
 // orchestrate Repository call here, or whatever you like

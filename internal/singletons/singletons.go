@@ -1,6 +1,7 @@
 package singletons
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -22,13 +23,15 @@ type Singletons struct {
 }
 
 type repositorySingletons struct {
-	UnitOfWorkRepository *postgresql.UnitOfWorkPostgresRepository
-	DispatchRepository   *postgresql.DispatchPostgresRepository
+	UnitOfWorkRepository       *postgresql.UnitOfWorkPostgresRepository
+	DispatchRepository         *postgresql.DispatchPostgresRepository
+	DispatchEventLogRepository *postgresql.DispatchEventLogPostgresRepository
 }
 
 type serviceSingletons struct {
-	UnitOfWorkService *services.UnitOfWork
-	DispatchService   *services.Dispatch
+	UnitOfWorkService  *services.UnitOfWork
+	DispatchService    *services.Dispatch
+	EventIngestService *services.EventIngest
 }
 
 type messagingSingletons struct {
@@ -57,8 +60,9 @@ func Init() error {
 	pool := database.GetPool()
 	txManager := txmanager.NewTxManager(pool)
 	repositoryWrapper := repositorySingletons{
-		UnitOfWorkRepository: postgresql.NewUnitOfWorkPostgresRepository(pool),
-		DispatchRepository:   postgresql.NewDispatchPostgresRepository(pool),
+		UnitOfWorkRepository:       postgresql.NewUnitOfWorkPostgresRepository(pool),
+		DispatchRepository:         postgresql.NewDispatchPostgresRepository(pool),
+		DispatchEventLogRepository: postgresql.NewDispatchEventLogPostgresRepository(pool),
 	}
 
 	sings = &Singletons{
@@ -115,6 +119,43 @@ func CloseDispatch() error {
 	if err := sings.NATSJetstream.Close(); err != nil {
 		return fmt.Errorf("failed to close NATS connection: %w", err)
 	}
+	return nil
+}
+
+func InitEventIngest(ctx context.Context) error {
+	if sings == nil || sings.TxManager == nil || sings.DispatchEventLogRepository == nil {
+		return errors.New("singletons.Init must run before InitEventIngest")
+	}
+	if sings.NATSJetstream == nil {
+		return errors.New("singletons.InitDispatch must run before InitEventIngest")
+	}
+
+	cfg := config.Get().EventIngest
+	if cfg.Stream == "" || cfg.Subject == "" {
+		logging.GetGlobalSlogger().Info(
+			"event ingest disabled: EVENT_INGEST_STREAM and EVENT_INGEST_SUBJECT must both be set",
+		)
+		return nil
+	}
+
+	fetcher, err := sings.NATSJetstream.NewFetcher(ctx, natsjetstream.FetchOptions{
+		Stream:        cfg.Stream,
+		Subject:       cfg.Subject,
+		Durable:       cfg.Durable,
+		AckWait:       cfg.AckWait,
+		MaxDeliver:    cfg.MaxDeliver,
+		MaxAckPending: cfg.MaxAckPending,
+		Override:      true,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to initialize event ingest fetcher: %w", err)
+	}
+
+	sings.EventIngestService = services.NewEventIngest(
+		sings.TxManager,
+		sings.DispatchEventLogRepository,
+		fetcher,
+	)
 	return nil
 }
 

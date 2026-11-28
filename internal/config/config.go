@@ -8,10 +8,11 @@ import (
 )
 
 type Config struct {
-	Logger   LoggerConfig
-	Database DatabaseConfig
-	NATS     NATSConfig
-	Dispatch DispatchConfig
+	Logger      LoggerConfig
+	Database    DatabaseConfig
+	NATS        NATSConfig
+	Dispatch    DispatchConfig
+	EventIngest EventIngestConfig
 }
 
 var cfg *Config
@@ -43,10 +44,11 @@ func New() *Config {
 	}
 
 	cfg := Config{
-		Logger:   NewLoggerConfig(),
-		Database: NewDatabaseConfig(),
-		NATS:     NewNATSConfig(),
-		Dispatch: NewDispatchConfig(),
+		Logger:      NewLoggerConfig(),
+		Database:    NewDatabaseConfig(),
+		NATS:        NewNATSConfig(),
+		Dispatch:    NewDispatchConfig(),
+		EventIngest: NewEventIngestConfig(),
 	}
 	return &cfg
 }
