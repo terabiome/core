@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/terabiome/core/internal/singletons"
 	"github.com/terabiome/core/pkg/consumer"
 	"github.com/terabiome/core/pkg/consumer/lifecycle"
 	"github.com/terabiome/core/pkg/logging"
@@ -64,14 +65,18 @@ func processConsumerSubcommand(ctx context.Context, input consumerCLIInput) erro
 	}
 
 	logger := logging.GetGlobalSlogger()
-	dependencies := &consumer.Dependencies{}
+	client := natsjetstream.New(natsjetstream.Config{URL: input.NATSURL}, logger)
+	defer client.Close()
+	if err := singletons.EnsureEventStream(ctx, client); err != nil {
+		return err
+	}
+
+	dependencies := &consumer.Dependencies{Consumer: client}
 	if input.EventSubject != "" {
-		client := natsjetstream.New(natsjetstream.Config{URL: input.NATSURL}, logger)
 		eventHandler, err := lifecycle.NewEventHandler(client, input.EventSubject)
 		if err != nil {
 			return err
 		}
-		dependencies.Consumer = client
 		dependencies.EventHandler = eventHandler
 	}
 

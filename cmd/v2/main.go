@@ -11,6 +11,7 @@ import (
 	"syscall"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/terabiome/core/internal/config"
 	"github.com/terabiome/core/internal/singletons"
 	"github.com/terabiome/core/pkg/logging"
 )
@@ -54,7 +55,7 @@ func (i *cliInput) Parse() error {
 	consumerCmd.IntVar(&i.consumer.MaxDeliver, "max-deliver", 0, "Maximum delivery attempts (0 = server default)")
 	consumerCmd.StringVar(&i.consumer.Durable, "durable", "", "Durable consumer name (derived from stream and subject when empty)")
 	consumerCmd.BoolVar(&i.consumer.Override, "override-consumer", false, "Recreate the consumer if its configuration differs")
-	consumerCmd.StringVar(&i.consumer.EventSubject, "event-subject", "", "JetStream subject for lifecycle events (disabled when empty)")
+	consumerCmd.StringVar(&i.consumer.EventSubject, "event-subject", config.Get().EventStream.Subject, "JetStream subject for lifecycle events (pass an empty value to disable)")
 
 	parseAndValidateFn := func(fs *flag.FlagSet, sPtr any) error {
 		return errors.Join(
