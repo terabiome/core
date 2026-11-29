@@ -113,11 +113,15 @@ func TestProcessorTerminatesMalformedEvent(t *testing.T) {
 }
 
 type fakeConsumer struct {
-	source   messaging.Source
-	options  natsjetstream.SubscribeOptions
-	messages []fakeMessage
-	err      error
-	once     sync.Once
+	source    messaging.Source
+	options   natsjetstream.SubscribeOptions
+	messages  []fakeMessage
+	late      []fakeMessage
+	processor messaging.Processor[messaging.Message]
+	ctx       context.Context
+	err       error
+	once      sync.Once
+	lateOnce  sync.Once
 }
 
 func (c *fakeConsumer) Consume(
@@ -126,6 +130,8 @@ func (c *fakeConsumer) Consume(
 	processor messaging.Processor[messaging.Message],
 ) (*messaging.Subscription, error) {
 	c.source = source
+	c.processor = processor
+	c.ctx = ctx
 	if options, ok := source.Options.(natsjetstream.SubscribeOptions); ok {
 		c.options = options
 	}
@@ -138,7 +144,15 @@ func (c *fakeConsumer) Consume(
 
 	done := make(chan struct{})
 	closeDone := func() { c.once.Do(func() { close(done) }) }
-	return messaging.NewSubscription(source, closeDone, closeDone, done), nil
+	drain := func() {
+		c.lateOnce.Do(func() {
+			for _, message := range c.late {
+				deliverMessage(c.ctx, c.processor, message)
+			}
+			closeDone()
+		})
+	}
+	return messaging.NewSubscription(source, closeDone, drain, done), nil
 }
 
 func deliverMessage(
@@ -339,6 +353,58 @@ func TestDrainIgnoresHandlerFailure(t *testing.T) {
 	}
 	if result.Drained != 0 || result.Terminated != 0 || result.Failed != 0 {
 		t.Fatalf("result = %+v, want zero counts", result)
+	}
+}
+
+func TestDrainCountsMessageSettledDuringDrain(t *testing.T) {
+	t.Parallel()
+
+	cfg := drainConfig()
+	cfg.DrainIdle = 20 * time.Millisecond
+	consumer := &fakeConsumer{late: []fakeMessage{
+		{data: validPayload(t), metadata: messaging.Metadata{NumPending: 0}},
+	}}
+
+	result, err := Drain(context.Background(), consumer, cfg, func(
+		context.Context,
+		eventcontracts.DispatchEvent,
+		messaging.Metadata,
+	) error {
+		return nil
+	})
+
+	if err != nil {
+		t.Fatalf("Drain() = %v", err)
+	}
+	if result.Drained != 1 {
+		t.Fatalf("drained = %d, want 1", result.Drained)
+	}
+}
+
+func TestDrainResultErr(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		result  DrainResult
+		wantErr bool
+	}{
+		"clean":          {result: DrainResult{Drained: 3, Terminated: 1}},
+		"ack failed":     {result: DrainResult{Drained: 3, Failed: 1}, wantErr: true},
+		"nothing at all": {result: DrainResult{}},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			err := tc.result.Err()
+			if tc.wantErr && err == nil {
+				t.Fatal("Err() = nil, want error")
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("Err() = %v, want nil", err)
+			}
+		})
 	}
 }
 

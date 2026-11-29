@@ -97,7 +97,7 @@ func processEventsubSubcommand(ctx context.Context, input eventsubCLIInput) erro
 			"durable", input.Durable,
 			"ephemeral", cfg.Ephemeral,
 		)
-		return nil
+		return result.Err()
 	}
 
 	subscription, err := eventsub.Subscribe(ctx, client, cfg, handler)

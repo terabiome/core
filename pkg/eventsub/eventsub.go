@@ -114,8 +114,6 @@ func Drain(
 
 	waitForDrain(ctx, tracker, idle, cfg.DrainIdle)
 
-	result := tracker.result()
-
 	subscription.Drain()
 	done := subscription.Done()
 	if done != nil {
@@ -123,11 +121,11 @@ func Drain(
 		case <-done:
 		case <-time.After(drainDoneTimeout):
 			subscription.Stop()
-			return result, errors.New("eventsub: drain did not finish in time")
+			return tracker.result(), errors.New("eventsub: drain did not finish in time")
 		}
 	}
 
-	return result, nil
+	return tracker.result(), nil
 }
 
 func consume(
