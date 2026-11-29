@@ -27,7 +27,7 @@ func processAPISubcommand(ctx context.Context, apiInput apiCLIInput) error {
 	}
 	defer database.Close()
 
-	if err := singletons.InitDispatch(); err != nil {
+	if err := singletons.InitDispatch(ctx); err != nil {
 		return fmt.Errorf("failed to initialize dispatch: %w", err)
 	}
 	defer func() {

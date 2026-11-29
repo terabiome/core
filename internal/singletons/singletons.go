@@ -79,7 +79,7 @@ func Init() error {
 }
 
 // InitDispatch wires NATS and the dispatch batch service. Call after Init.
-func InitDispatch() error {
+func InitDispatch(ctx context.Context) error {
 	if sings == nil || sings.TxManager == nil || sings.UnitOfWorkRepository == nil || sings.DispatchRepository == nil {
 		return errors.New("singletons.Init must run before InitDispatch")
 	}
@@ -101,6 +101,9 @@ func InitDispatch() error {
 	if err := js.Connect(); err != nil {
 		return fmt.Errorf("failed to setup NATS Jetstream wrapper: %w", err)
 	}
+	if err := EnsureEventStream(ctx, js); err != nil {
+		return err
+	}
 
 	sings.messagingSingletons = messagingSingletons{NATSJetstream: js}
 	sings.DispatchService = services.NewDispatch(
@@ -108,6 +111,26 @@ func InitDispatch() error {
 		sings.UnitOfWorkRepository,
 		sings.DispatchRepository,
 		js,
+	)
+	return nil
+}
+
+func EnsureEventStream(ctx context.Context, client *natsjetstream.Client) error {
+	cfg := config.Get().EventStream
+	if err := client.EnsureStream(ctx, natsjetstream.StreamOptions{
+		Name:     cfg.Name,
+		Subjects: []string{cfg.Subject},
+		MaxAge:   cfg.Retention,
+		Storage:  cfg.Storage,
+		Replicas: cfg.Replicas,
+	}); err != nil {
+		return fmt.Errorf("failed to ensure event stream: %w", err)
+	}
+	logging.GetGlobalSlogger().Info(
+		"event stream ready",
+		"stream", cfg.Name,
+		"subject", cfg.Subject,
+		"retention", cfg.Retention,
 	)
 	return nil
 }
@@ -131,16 +154,11 @@ func InitEventIngest(ctx context.Context) error {
 	}
 
 	cfg := config.Get().EventIngest
-	if cfg.Stream == "" || cfg.Subject == "" {
-		logging.GetGlobalSlogger().Info(
-			"event ingest disabled: EVENT_INGEST_STREAM and EVENT_INGEST_SUBJECT must both be set",
-		)
-		return nil
-	}
+	streamCfg := config.Get().EventStream
 
 	fetcher, err := sings.NATSJetstream.NewFetcher(ctx, natsjetstream.FetchOptions{
-		Stream:        cfg.Stream,
-		Subject:       cfg.Subject,
+		Stream:        streamCfg.Name,
+		Subject:       streamCfg.Subject,
 		Durable:       cfg.Durable,
 		AckWait:       cfg.AckWait,
 		MaxDeliver:    cfg.MaxDeliver,
