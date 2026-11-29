@@ -64,3 +64,12 @@ type Metadata struct {
 	NumPending       uint64
 	Timestamp        time.Time
 }
+
+type Outcome uint8
+
+const (
+	OutcomeAck Outcome = iota + 1
+	OutcomeTerm
+	OutcomeNak
+	OutcomeAckFailed
+)

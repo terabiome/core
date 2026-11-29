@@ -33,3 +33,7 @@ type Transport interface {
 type Processor[M Message] interface {
 	Handle(ctx context.Context, message M) error
 }
+
+type DeliveryObserver interface {
+	ObserveDelivery(ctx context.Context, message Message, outcome Outcome)
+}
