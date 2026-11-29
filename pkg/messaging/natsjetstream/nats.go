@@ -70,37 +70,7 @@ func (c *Client) Consume(
 	}
 
 	consumeCtx, err := consumer.Consume(func(msg jetstream.Msg) {
-		handleErr := processor.Handle(ctx, Message{Raw: msg})
-		switch {
-		case handleErr == nil:
-			if ackErr := msg.Ack(); ackErr != nil && c.logger != nil {
-				c.logger.ErrorContext(ctx, "failed to acknowledge message",
-					"subject", msg.Subject(),
-					"error", ackErr)
-			}
-		case messaging.IsTerminal(handleErr):
-			if c.logger != nil {
-				c.logger.WarnContext(ctx, "terminating unprocessable message",
-					"subject", msg.Subject(),
-					"error", handleErr)
-			}
-			if termErr := msg.Term(); termErr != nil && c.logger != nil {
-				c.logger.ErrorContext(ctx, "failed to terminate message",
-					"subject", msg.Subject(),
-					"error", termErr)
-			}
-		default:
-			if c.logger != nil {
-				c.logger.ErrorContext(ctx, "message processing failed",
-					"subject", msg.Subject(),
-					"error", handleErr)
-			}
-			if nakErr := msg.Nak(); nakErr != nil && c.logger != nil {
-				c.logger.ErrorContext(ctx, "failed to negatively acknowledge message",
-					"subject", msg.Subject(),
-					"error", nakErr)
-			}
-		}
+		handleMessage(ctx, processor, Message{Raw: msg}, c.logger)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to start consumption for %s: %w", source.Subject, err)
@@ -112,6 +82,55 @@ func (c *Client) Consume(
 		consumeCtx.Drain,
 		consumeCtx.Closed(),
 	), nil
+}
+
+func handleMessage(
+	ctx context.Context,
+	processor messaging.Processor[messaging.Message],
+	message messaging.Message,
+	logger logging.Logger,
+) {
+	handleErr := processor.Handle(ctx, message)
+	outcome := messaging.OutcomeAck
+	switch {
+	case handleErr == nil:
+		if ackErr := message.Ack(); ackErr != nil {
+			outcome = messaging.OutcomeAckFailed
+			if logger != nil {
+				logger.ErrorContext(ctx, "failed to acknowledge message",
+					"subject", message.Subject(),
+					"error", ackErr)
+			}
+		}
+	case messaging.IsTerminal(handleErr):
+		outcome = messaging.OutcomeTerm
+		if logger != nil {
+			logger.WarnContext(ctx, "terminating unprocessable message",
+				"subject", message.Subject(),
+				"error", handleErr)
+		}
+		if termErr := message.Term(); termErr != nil && logger != nil {
+			logger.ErrorContext(ctx, "failed to terminate message",
+				"subject", message.Subject(),
+				"error", termErr)
+		}
+	default:
+		outcome = messaging.OutcomeNak
+		if logger != nil {
+			logger.ErrorContext(ctx, "message processing failed",
+				"subject", message.Subject(),
+				"error", handleErr)
+		}
+		if nakErr := message.Nak(); nakErr != nil && logger != nil {
+			logger.ErrorContext(ctx, "failed to negatively acknowledge message",
+				"subject", message.Subject(),
+				"error", nakErr)
+		}
+	}
+
+	if observer, ok := processor.(messaging.DeliveryObserver); ok {
+		observer.ObserveDelivery(ctx, message, outcome)
+	}
 }
 
 func ensureConsumer(
