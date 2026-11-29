@@ -12,6 +12,7 @@ type Config struct {
 	Database    DatabaseConfig
 	NATS        NATSConfig
 	Dispatch    DispatchConfig
+	EventStream EventStreamConfig
 	EventIngest EventIngestConfig
 }
 
@@ -48,6 +49,7 @@ func New() *Config {
 		Database:    NewDatabaseConfig(),
 		NATS:        NewNATSConfig(),
 		Dispatch:    NewDispatchConfig(),
+		EventStream: NewEventStreamConfig(),
 		EventIngest: NewEventIngestConfig(),
 	}
 	return &cfg

@@ -7,8 +7,6 @@ import (
 )
 
 type EventIngestConfig struct {
-	Stream        string
-	Subject       string
 	Durable       string
 	BatchSize     int
 	FetchWait     time.Duration
@@ -19,8 +17,6 @@ type EventIngestConfig struct {
 
 func NewEventIngestConfig() EventIngestConfig {
 	cfg := EventIngestConfig{
-		Stream:     loadString("EVENT_INGEST_STREAM", ""),
-		Subject:    loadString("EVENT_INGEST_SUBJECT", ""),
 		Durable:    loadString("EVENT_INGEST_DURABLE", "api-event-ingest"),
 		BatchSize:  loadPositiveInt("EVENT_INGEST_BATCH_SIZE", 256),
 		FetchWait:  loadPositiveDuration("EVENT_INGEST_FETCH_WAIT", 2*time.Second),
