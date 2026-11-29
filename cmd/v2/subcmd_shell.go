@@ -8,8 +8,8 @@ import (
 
 	"github.com/terabiome/core/internal/registry"
 	"github.com/terabiome/core/internal/runner"
-	manifestcontracts "github.com/terabiome/core/pkg/contracts/manifest"
-	"github.com/terabiome/core/pkg/logging"
+	"github.com/terabiome/core/runtime/contracts/manifest"
+	"github.com/terabiome/core/runtime/logging"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -31,7 +31,7 @@ func processShellSubcommand(ctx context.Context, shellInput shellCLIInput) error
 		return fmt.Errorf("%s: %w", errMsgFailedToReadYAMLConfig, err)
 	}
 
-	var uow manifestcontracts.UnitOfWork
+	var uow manifest.UnitOfWork
 	if err = yaml.Unmarshal(content, &uow); err != nil {
 		return fmt.Errorf("%s: %w", errMsgFailedToDecodeYAMLConfig, err)
 	}

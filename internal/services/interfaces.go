@@ -7,7 +7,7 @@ import (
 
 	"github.com/terabiome/core/internal/models"
 	"github.com/terabiome/core/internal/repositories"
-	"github.com/terabiome/core/pkg/messaging"
+	"github.com/terabiome/core/runtime/messaging"
 )
 
 // Not wrapper around units_of_works table, but for all around "Unit of Works"

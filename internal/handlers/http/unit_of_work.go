@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	manifestcontracts "github.com/terabiome/core/pkg/contracts/manifest"
+	"github.com/terabiome/core/runtime/contracts/manifest"
 )
 
 type UnitOfWork struct {
@@ -18,7 +18,7 @@ func NewUnitOfWork(uowService UnitOfWorkService) *UnitOfWork {
 }
 
 func (h *UnitOfWork) Submit(writer http.ResponseWriter, request *http.Request) {
-	var uowContract manifestcontracts.UnitOfWork
+	var uowContract manifest.UnitOfWork
 	cb, err := ParseBodyAndHandleError(writer, request, &uowContract, true)
 	if err != nil {
 		cb()

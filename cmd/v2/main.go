@@ -14,7 +14,7 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/terabiome/core/internal/config"
 	"github.com/terabiome/core/internal/singletons"
-	"github.com/terabiome/core/pkg/logging"
+	"github.com/terabiome/core/runtime/logging"
 )
 
 const (

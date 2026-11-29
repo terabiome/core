@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/terabiome/core/internal/singletons"
-	"github.com/terabiome/core/pkg/consumer"
-	"github.com/terabiome/core/pkg/consumer/lifecycle"
-	"github.com/terabiome/core/pkg/logging"
-	"github.com/terabiome/core/pkg/messaging/natsjetstream"
+	"github.com/terabiome/core/runtime/consumer"
+	"github.com/terabiome/core/runtime/consumer/lifecycle"
+	"github.com/terabiome/core/runtime/logging"
+	"github.com/terabiome/core/runtime/messaging/natsjetstream"
 )
 
 const consumerSubcommand subcommand = "consumer"

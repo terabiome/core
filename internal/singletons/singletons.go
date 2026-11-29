@@ -11,8 +11,8 @@ import (
 	"github.com/terabiome/core/internal/repositories/postgresql"
 	"github.com/terabiome/core/internal/services"
 	"github.com/terabiome/core/pkg/database/postgresql/txmanager"
-	"github.com/terabiome/core/pkg/logging"
-	"github.com/terabiome/core/pkg/messaging/natsjetstream"
+	"github.com/terabiome/core/runtime/logging"
+	"github.com/terabiome/core/runtime/messaging/natsjetstream"
 )
 
 type Singletons struct {

@@ -4,11 +4,11 @@ import (
 	"context"
 
 	"github.com/go-playground/validator/v10"
-	manifestcontracts "github.com/terabiome/core/pkg/contracts/manifest"
+	"github.com/terabiome/core/runtime/contracts/manifest"
 )
 
 type UnitOfWorkService interface {
-	Submit(ctx context.Context, request manifestcontracts.UnitOfWork) error
+	Submit(ctx context.Context, request manifest.UnitOfWork) error
 }
 
 type Validatable interface {

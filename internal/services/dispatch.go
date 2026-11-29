@@ -10,11 +10,11 @@ import (
 
 	"github.com/terabiome/core/internal/models"
 	"github.com/terabiome/core/internal/repositories"
-	dispatchcontracts "github.com/terabiome/core/pkg/contracts/dispatch"
-	manifestcontracts "github.com/terabiome/core/pkg/contracts/manifest"
-	"github.com/terabiome/core/pkg/helpers"
-	"github.com/terabiome/core/pkg/logging"
-	"github.com/terabiome/core/pkg/messaging"
+	dispatchcontracts "github.com/terabiome/core/runtime/contracts/dispatch"
+	"github.com/terabiome/core/runtime/contracts/manifest"
+	"github.com/terabiome/core/runtime/helpers"
+	"github.com/terabiome/core/runtime/logging"
+	"github.com/terabiome/core/runtime/messaging"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -65,7 +65,7 @@ func (s *Dispatch) Stage(ctx context.Context, limit int) (sweepCounts, error) {
 
 		// something else
 		for _, uow := range uows {
-			var uowContract manifestcontracts.UnitOfWork
+			var uowContract manifest.UnitOfWork
 			if subErr := json.Unmarshal(uow.Config, &uowContract); subErr != nil {
 				err = errors.Join(err, fmt.Errorf("failed to load config of unit-of-work uuid=%s: %w", uow.UUID, subErr))
 				continue
@@ -485,7 +485,7 @@ func (s *Dispatch) publishFanOut(ctx context.Context, topics []string, data []by
 
 // need to move this somewhere, but put it here for now
 func resolveTopics(target json.RawMessage) ([]string, error) {
-	targetYAML, err := helpers.JSON().Unmarshal[manifestcontracts.UnitOfWorkTarget](target)
+	targetYAML, err := helpers.JSON().Unmarshal[manifest.UnitOfWorkTarget](target)
 	if err != nil {
 		return nil, fmt.Errorf("failed to deserialize UOW target to YAML Go struct: %w", err)
 	}

@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/terabiome/core/internal/models"
-	manifestcontracts "github.com/terabiome/core/pkg/contracts/manifest"
+	"github.com/terabiome/core/runtime/contracts/manifest"
 )
 
 type UnitOfWork struct {
@@ -24,7 +24,7 @@ func NewUnitOfWork(
 	}
 }
 
-func (s *UnitOfWork) Submit(ctx context.Context, uowContract manifestcontracts.UnitOfWork) error {
+func (s *UnitOfWork) Submit(ctx context.Context, uowContract manifest.UnitOfWork) error {
 	// YAML is superset, and for our case, can use same structs interchangably
 	uowBytes, err := json.Marshal(uowContract)
 	if err != nil {

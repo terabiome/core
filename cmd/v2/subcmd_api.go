@@ -12,7 +12,7 @@ import (
 	"github.com/terabiome/core/internal/database"
 	httphandlers "github.com/terabiome/core/internal/handlers/http"
 	"github.com/terabiome/core/internal/singletons"
-	"github.com/terabiome/core/pkg/logging"
+	"github.com/terabiome/core/runtime/logging"
 )
 
 const apiSubcommand subcommand = "api"

@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	eventcontracts "github.com/terabiome/core/pkg/contracts/events"
-	"github.com/terabiome/core/pkg/eventsub"
-	"github.com/terabiome/core/pkg/logging"
-	"github.com/terabiome/core/pkg/messaging"
-	"github.com/terabiome/core/pkg/messaging/natsjetstream"
+	"github.com/terabiome/core/runtime/contracts/events"
+	"github.com/terabiome/core/runtime/eventsub"
+	"github.com/terabiome/core/runtime/logging"
+	"github.com/terabiome/core/runtime/messaging"
+	"github.com/terabiome/core/runtime/messaging/natsjetstream"
 )
 
 const eventsubSubcommand subcommand = "eventsub"
@@ -60,7 +60,7 @@ func processEventsubSubcommand(ctx context.Context, input eventsubCLIInput) erro
 		DrainIdle:     input.DrainIdle,
 	}
 
-	handler := func(ctx context.Context, event eventcontracts.DispatchEvent, metadata messaging.Metadata) error {
+	handler := func(ctx context.Context, event events.DispatchEvent, metadata messaging.Metadata) error {
 		logger.InfoContext(ctx, "event received",
 			"event_id", event.EventID,
 			"event_type", event.Type,

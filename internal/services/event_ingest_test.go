@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/terabiome/core/internal/models"
-	eventcontracts "github.com/terabiome/core/pkg/contracts/events"
-	"github.com/terabiome/core/pkg/logging"
-	"github.com/terabiome/core/pkg/messaging"
+	"github.com/terabiome/core/runtime/contracts/events"
+	"github.com/terabiome/core/runtime/logging"
+	"github.com/terabiome/core/runtime/messaging"
 )
 
 func TestMain(m *testing.M) {
@@ -97,12 +97,12 @@ var (
 func newFakeEventMessage(t *testing.T, id uuid.UUID) *fakeEventMessage {
 	t.Helper()
 
-	payload, err := json.Marshal(eventcontracts.DispatchEvent{
-		Version:      eventcontracts.CurrentVersion,
+	payload, err := json.Marshal(events.DispatchEvent{
+		Version:      events.CurrentVersion,
 		EventID:      id,
 		DispatchUUID: testEventDispatch,
 		UOWUUID:      testEventUOW,
-		Type:         eventcontracts.TypeDispatchStart,
+		Type:         events.TypeDispatchStart,
 		Metadata:     json.RawMessage(`{}`),
 		Data:         json.RawMessage(`{}`),
 		GeneratedAt:  time.Now().UTC(),
@@ -138,8 +138,8 @@ func TestEventIngestInsertsAndAcks(t *testing.T) {
 		t.Fatalf("inserted logs = %d, want 2", len(repository.got))
 	}
 	for _, log := range repository.got {
-		if log.EventVersion != eventcontracts.CurrentVersion {
-			t.Fatalf("event version = %d, want %d", log.EventVersion, eventcontracts.CurrentVersion)
+		if log.EventVersion != events.CurrentVersion {
+			t.Fatalf("event version = %d, want %d", log.EventVersion, events.CurrentVersion)
 		}
 	}
 	if !first.acked || !second.acked {
@@ -293,10 +293,10 @@ func TestRunIngestStopsOnCancel(t *testing.T) {
 func TestDecodeDispatchEventLogRejectsNilEventID(t *testing.T) {
 	t.Parallel()
 
-	payload, err := json.Marshal(eventcontracts.DispatchEvent{
-		Version:      eventcontracts.CurrentVersion,
+	payload, err := json.Marshal(events.DispatchEvent{
+		Version:      events.CurrentVersion,
 		DispatchUUID: testEventDispatch,
-		Type:         eventcontracts.TypeDispatchStart,
+		Type:         events.TypeDispatchStart,
 		Metadata:     json.RawMessage(`{}`),
 		Data:         json.RawMessage(`{}`),
 		GeneratedAt:  time.Now().UTC(),

@@ -1,8 +1,8 @@
 package registry
 
 import (
-	"github.com/terabiome/core/pkg/operations"
-	"github.com/terabiome/core/pkg/operations/builtin"
+	"github.com/terabiome/core/runtime/operations"
+	"github.com/terabiome/core/runtime/operations/builtin"
 )
 
 func NewDefault() *operations.Registry {

@@ -8,9 +8,9 @@ import (
 	"uuid"
 
 	"github.com/terabiome/core/internal/models"
-	eventcontracts "github.com/terabiome/core/pkg/contracts/events"
-	"github.com/terabiome/core/pkg/logging"
-	"github.com/terabiome/core/pkg/messaging"
+	"github.com/terabiome/core/runtime/contracts/events"
+	"github.com/terabiome/core/runtime/logging"
+	"github.com/terabiome/core/runtime/messaging"
 )
 
 type EventIngest struct {
@@ -154,7 +154,7 @@ func (s *EventIngest) logIngest(ctx context.Context, counts eventIngestCounts) {
 }
 
 func decodeDispatchEventLog(data []byte) (models.DispatchEventLog, error) {
-	var event eventcontracts.DispatchEvent
+	var event events.DispatchEvent
 	if err := json.Unmarshal(data, &event); err != nil {
 		return models.DispatchEventLog{}, fmt.Errorf("failed to decode lifecycle event: %w", err)
 	}
