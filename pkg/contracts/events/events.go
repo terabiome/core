@@ -49,6 +49,9 @@ type DispatchEvent struct {
 }
 
 func (e DispatchEvent) Validate() error {
+	if e.Version < 1 {
+		return fmt.Errorf("events: invalid version %d", e.Version)
+	}
 	if e.EventID == uuid.Nil() {
 		return errors.New("events: missing event_id")
 	}

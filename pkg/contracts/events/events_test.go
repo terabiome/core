@@ -9,6 +9,7 @@ import (
 
 func validEvent() DispatchEvent {
 	return DispatchEvent{
+		Version:      CurrentVersion,
 		EventID:      uuid.MustParse("018f0000-0000-7000-8000-000000000010"),
 		DispatchUUID: uuid.MustParse("018f0000-0000-7000-8000-000000000001"),
 		UOWUUID:      uuid.MustParse("018f0000-0000-7000-8000-000000000002"),
@@ -48,6 +49,10 @@ func TestValidate(t *testing.T) {
 		wantErr bool
 	}{
 		"valid": {},
+		"missing version": {
+			mutate:  func(e *DispatchEvent) { e.Version = 0 },
+			wantErr: true,
+		},
 		"missing event id": {
 			mutate:  func(e *DispatchEvent) { e.EventID = uuid.Nil() },
 			wantErr: true,
