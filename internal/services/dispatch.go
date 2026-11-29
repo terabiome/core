@@ -65,7 +65,6 @@ func (s *Dispatch) Stage(ctx context.Context, limit int) (sweepCounts, error) {
 
 		// something else
 		for _, uow := range uows {
-			// TODO: fetch something and create "dispatch" record
 			var uowContract manifestcontracts.UnitOfWork
 			if subErr := json.Unmarshal(uow.Config, &uowContract); subErr != nil {
 				err = errors.Join(err, fmt.Errorf("failed to load config of unit-of-work uuid=%s: %w", uow.UUID, subErr))

@@ -38,11 +38,3 @@ type DispatchUpdateInput struct {
 
 type DispatchUpdateOutput struct {
 }
-
-// // TODO: implement
-// type DispatchBulkUpdateInput struct {
-// }
-
-// // TODO: implement
-// type DispatchBulkUpdateOutput struct {
-// }
