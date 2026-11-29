@@ -12,6 +12,9 @@ UPDATE dispatch_event_logs
 ALTER TABLE dispatch_event_logs
     ALTER COLUMN consumer_event_id SET NOT NULL;
 
+ALTER TABLE dispatch_event_logs
+    ADD COLUMN IF NOT EXISTS event_version SMALLINT NOT NULL DEFAULT 1;
+
 CREATE INDEX IF NOT EXISTS idx_event_logs_consumer_event_id
     ON dispatch_event_logs(consumer_event_id, id);
 
@@ -27,4 +30,5 @@ ORDER BY consumer_event_id, id;
 DROP VIEW IF EXISTS dispatch_events;
 DROP INDEX IF EXISTS idx_event_logs_dispatch_generated_at;
 DROP INDEX IF EXISTS idx_event_logs_consumer_event_id;
+ALTER TABLE dispatch_event_logs DROP COLUMN IF EXISTS event_version;
 ALTER TABLE dispatch_event_logs DROP COLUMN IF EXISTS consumer_event_id;
