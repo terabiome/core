@@ -59,6 +59,7 @@ func (h *EventHandler) Handle(ctx context.Context, event workflow.Event) error {
 	}
 
 	payload, err := json.Marshal(eventcontracts.DispatchEvent{
+		Version:      eventcontracts.CurrentVersion,
 		EventID:      uuid.NewV7(),
 		DispatchUUID: dispatch.UUID,
 		UOWUUID:      dispatch.UOWUUID,

@@ -25,6 +25,8 @@ const (
 	TypeStepFinish Type = "step.finish"
 )
 
+const CurrentVersion = 1
+
 func (t Type) Valid() bool {
 	switch t {
 	case TypeDispatchStart, TypeDispatchFinish,
@@ -36,6 +38,7 @@ func (t Type) Valid() bool {
 }
 
 type DispatchEvent struct {
+	Version      int             `json:"version"`
 	EventID      uuid.UUID       `json:"event_id"`
 	DispatchUUID uuid.UUID       `json:"dispatch_uuid"`
 	UOWUUID      uuid.UUID       `json:"uow_uuid"`
