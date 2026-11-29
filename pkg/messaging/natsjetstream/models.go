@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/terabiome/core/pkg/messaging"
 )
 
 type Message struct {
@@ -23,6 +24,27 @@ func (m Message) Data() []byte {
 // Headers implements [messaging.Message].
 func (m Message) Headers() map[string][]string {
 	return m.Raw.Headers()
+}
+
+func (m Message) Subject() string {
+	return m.Raw.Subject()
+}
+
+func (m Message) Metadata() (messaging.Metadata, error) {
+	meta, err := m.Raw.Metadata()
+	if err != nil {
+		return messaging.Metadata{}, err
+	}
+	return messaging.Metadata{
+		Subject:          m.Raw.Subject(),
+		Stream:           meta.Stream,
+		Consumer:         meta.Consumer,
+		StreamSequence:   meta.Sequence.Stream,
+		ConsumerSequence: meta.Sequence.Consumer,
+		NumDelivered:     meta.NumDelivered,
+		NumPending:       meta.NumPending,
+		Timestamp:        meta.Timestamp,
+	}, nil
 }
 
 // Nak implements [messaging.Message].

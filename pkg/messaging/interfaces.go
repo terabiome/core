@@ -13,6 +13,8 @@ type Message interface {
 	InProgress() error
 	Term() error
 	Headers() map[string][]string
+	Subject() string
+	Metadata() (Metadata, error)
 }
 
 type Publisher interface {

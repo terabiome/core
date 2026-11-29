@@ -1,5 +1,9 @@
 package messaging
 
+import (
+	"time"
+)
+
 type Subscription struct {
 	source Source
 	stop   func()
@@ -48,4 +52,15 @@ type Source struct {
 type Destination struct {
 	Subject string
 	Options any // carries transport-specific publish settings.
+}
+
+type Metadata struct {
+	Subject          string
+	Stream           string
+	Consumer         string
+	StreamSequence   uint64
+	ConsumerSequence uint64
+	NumDelivered     uint64
+	NumPending       uint64
+	Timestamp        time.Time
 }
