@@ -166,6 +166,7 @@ func decodeDispatchEventLog(data []byte) (models.DispatchEventLog, error) {
 		ConsumerEventID: event.EventID,
 		DispatchUUID:    event.DispatchUUID,
 		EventType:       string(event.Type),
+		EventVersion:    event.Version,
 		Metadata:        event.Metadata,
 		Data:            event.Data,
 		GeneratedAt:     event.GeneratedAt.UTC(),

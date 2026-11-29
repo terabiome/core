@@ -37,6 +37,10 @@ func (m *fakeEventMessage) NakWithDelay(time.Duration) error {
 func (m *fakeEventMessage) InProgress() error            { return nil }
 func (m *fakeEventMessage) Term() error                  { m.termed = true; return nil }
 func (m *fakeEventMessage) Headers() map[string][]string { return nil }
+func (m *fakeEventMessage) Subject() string              { return "" }
+func (m *fakeEventMessage) Metadata() (messaging.Metadata, error) {
+	return messaging.Metadata{}, nil
+}
 
 type fakeEventFetcher struct {
 	messages []messaging.Message
@@ -94,6 +98,7 @@ func newFakeEventMessage(t *testing.T, id uuid.UUID) *fakeEventMessage {
 	t.Helper()
 
 	payload, err := json.Marshal(eventcontracts.DispatchEvent{
+		Version:      eventcontracts.CurrentVersion,
 		EventID:      id,
 		DispatchUUID: testEventDispatch,
 		UOWUUID:      testEventUOW,
@@ -131,6 +136,11 @@ func TestEventIngestInsertsAndAcks(t *testing.T) {
 	}
 	if len(repository.got) != 2 {
 		t.Fatalf("inserted logs = %d, want 2", len(repository.got))
+	}
+	for _, log := range repository.got {
+		if log.EventVersion != eventcontracts.CurrentVersion {
+			t.Fatalf("event version = %d, want %d", log.EventVersion, eventcontracts.CurrentVersion)
+		}
 	}
 	if !first.acked || !second.acked {
 		t.Fatalf("acked = %v/%v", first.acked, second.acked)
@@ -284,6 +294,7 @@ func TestDecodeDispatchEventLogRejectsNilEventID(t *testing.T) {
 	t.Parallel()
 
 	payload, err := json.Marshal(eventcontracts.DispatchEvent{
+		Version:      eventcontracts.CurrentVersion,
 		DispatchUUID: testEventDispatch,
 		Type:         eventcontracts.TypeDispatchStart,
 		Metadata:     json.RawMessage(`{}`),
