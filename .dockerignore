@@ -1,0 +1,6 @@
+.git
+.env
+tmp
+nats-server
+vendor
+*.tar
